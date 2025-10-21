@@ -8,6 +8,7 @@ use App\Models\WagonModel;
 use App\Models\CoasterModel;
 use App\Services\ProblemLogService;
 use App\Services\StatisticsService;
+use App\Services\CoasterProblemChecker;
 
 /**
  * Wagon Service
@@ -22,6 +23,7 @@ class WagonService
     private CoasterModel $coasterModel;
     private ProblemLogService $problemLogService;
     private StatisticsService $statisticsService;
+    private CoasterProblemChecker $problemChecker;
 
     public function __construct()
     {
@@ -29,6 +31,7 @@ class WagonService
         $this->coasterModel = new CoasterModel();
         $this->problemLogService = new ProblemLogService();
         $this->statisticsService = new StatisticsService();
+        $this->problemChecker = new CoasterProblemChecker();
     }
 
     /**
@@ -61,7 +64,7 @@ class WagonService
             }
 
             // Check for problems after adding wagon and log them
-            $this->checkAndLogCoasterProblems($coasterId);
+            $this->problemChecker->checkAndLogCoasterProblems($coasterId);
 
             // Return created wagon with ID
             return $wagon;
@@ -119,7 +122,7 @@ class WagonService
             
             if ($deleted) {
                 // Check for problems after removing wagon and log them
-                $this->checkAndLogCoasterProblems($coasterId);
+                $this->problemChecker->checkAndLogCoasterProblems($coasterId);
             }
             
             return $deleted;
@@ -225,26 +228,4 @@ class WagonService
         ];
     }
 
-    /**
-     * Check for problems with specific coaster and log them
-     * 
-     * @param string $coasterId
-     * @return void
-     */
-    private function checkAndLogCoasterProblems(string $coasterId): void
-    {
-        try {
-            $coasterStats = $this->statisticsService->getCoasterStatistics($coasterId);
-            
-            if ($coasterStats && !empty($coasterStats['problems'])) {
-                $this->problemLogService->logCoasterProblems(
-                    $coasterStats['name'],
-                    $coasterStats['problems'],
-                    $coasterId
-                );
-            }
-        } catch (\Exception $e) {
-            log_message('error', 'WagonService::checkAndLogCoasterProblems failed: ' . $e->getMessage());
-        }
-    }
 }

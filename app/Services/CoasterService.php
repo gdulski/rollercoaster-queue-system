@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\CoasterModel;
 use App\Services\ProblemLogService;
 use App\Services\StatisticsService;
+use App\Services\CoasterProblemChecker;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -21,12 +22,14 @@ class CoasterService
     private readonly CoasterModel $coasterModel;
     private readonly ProblemLogService $problemLogService;
     private readonly StatisticsService $statisticsService;
+    private readonly CoasterProblemChecker $problemChecker;
 
     public function __construct()
     {
         $this->coasterModel = new CoasterModel();
         $this->problemLogService = new ProblemLogService();
         $this->statisticsService = new StatisticsService();
+        $this->problemChecker = new CoasterProblemChecker();
     }
 
     /**
@@ -67,7 +70,7 @@ class CoasterService
             error_log('Coaster created successfully: ' . $coasterId);
             
             // Check for problems after creation and log them
-            $this->checkAndLogCoasterProblems($coasterId);
+            $this->problemChecker->checkAndLogCoasterProblems($coasterId);
             
             return $coasterData;
 
@@ -158,7 +161,7 @@ class CoasterService
             error_log('Coaster updated successfully: ' . $id);
             
             // Check for problems after update and log them
-            $this->checkAndLogCoasterProblems($id);
+            $this->problemChecker->checkAndLogCoasterProblems($id);
             
             return $updateData;
 
@@ -211,26 +214,4 @@ class CoasterService
         }
     }
 
-    /**
-     * Check for problems with specific coaster and log them
-     * 
-     * @param string $coasterId
-     * @return void
-     */
-    private function checkAndLogCoasterProblems(string $coasterId): void
-    {
-        try {
-            $coasterStats = $this->statisticsService->getCoasterStatistics($coasterId);
-            
-            if ($coasterStats && !empty($coasterStats['problems'])) {
-                $this->problemLogService->logCoasterProblems(
-                    $coasterStats['name'],
-                    $coasterStats['problems'],
-                    $coasterId
-                );
-            }
-        } catch (\Exception $e) {
-            error_log('CoasterService::checkAndLogCoasterProblems failed: ' . $e->getMessage());
-        }
-    }
 }
